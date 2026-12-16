@@ -94,7 +94,7 @@ export function Dialog({ open, onClose, title, children, footer, wide }: { open:
     if (!open && d.open) d.close()
   }, [open])
   return (
-    <dialog ref={ref} className={`l-dialog ${wide ? "l-dialog-wide" : ""}`} aria-labelledby={titleId} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} className={`l-dialog ${wide ? "l-dialog-wide" : ""}`} aria-labelledby={titleId} onClose={(e) => { if (e.target === ref.current) onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
       {open && (
         <>
           <header className="flex items-center justify-between gap-3 border-b px-6 py-4" style={{ borderColor: "var(--l-line)" }}>

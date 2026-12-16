@@ -14,9 +14,11 @@ import { errorStatus, lmsKeys, useOverview } from "@/lib/lms/hooks"
 import { LEVEL_LABEL, toneForPct } from "@/lib/lms/format"
 import { deltaPercent, filterCourses, monthLabel } from "@/lib/lms/studio"
 import { slugify, validateSlug } from "@/lib/lms/validation"
+import { createCourseWithCover } from "@/lib/lms/createCourse"
 import { toast } from "@/lib/toast"
 import type { CourseMeta, OverviewCourse } from "@/lib/lms/types"
 import { BarChart, DonutChart, LineChart } from "./charts"
+import CoverField from "./CoverField"
 import { CourseMetaForm, DEFAULT_META } from "./forms"
 import { AreaField, Dialog, Notice, SwitchRow, TextField, errMsg } from "./kit"
 
@@ -86,6 +88,7 @@ function NewCourseDialog({ open, onClose }: { open: boolean; onClose: () => void
   const [meta, setMeta] = useState<CourseMeta>(DEFAULT_META)
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [cover, setCover] = useState<File | null>(null)
   const slug = touched ? f.slug : slugify(f.title)
   const slugError = slug ? validateSlug(slug) : null
 
@@ -93,7 +96,12 @@ function NewCourseDialog({ open, onClose }: { open: boolean; onClose: () => void
     if (!f.title.trim() || !slug || slugError) return toast.warning("Completa el título y un identificador válido.")
     setBusy(true)
     try {
-      const c = await lms.admin.createCourse({ title: f.title.trim(), slug, description: f.description.trim(), includedInAcademia: f.includedInAcademia, ...meta })
+      const { course: c, coverError } = await createCourseWithCover(
+        () => lms.admin.createCourse({ title: f.title.trim(), slug, description: f.description.trim(), includedInAcademia: f.includedInAcademia, ...meta }),
+        lms.admin.setCover,
+        cover
+      )
+      if (coverError) toast.warning(`El curso se creó, pero la portada no se subió: ${errMsg(coverError)} Súbela desde Ajustes.`)
       await globalMutate(lmsKeys.overview)
       router.push(paths.course(c.id))
     } catch (e) {
@@ -111,6 +119,7 @@ function NewCourseDialog({ open, onClose }: { open: boolean; onClose: () => void
           <TextField label="Identificador en la URL" value={slug} onChange={(e) => { setTouched(true); setF({ ...f, slug: e.target.value }) }} error={slugError} />
         </div>
         <AreaField label="Descripción" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={5000} rows={3} />
+        <CoverField file={cover} onChange={setCover} />
         <CourseMetaForm value={meta} onChange={setMeta} />
         <SwitchRow checked={f.includedInAcademia} onChange={(v) => setF({ ...f, includedInAcademia: v })} label="Incluido en el plan Academia" hint="Los negocios con ese plan acceden sin matrícula." />
       </div>
