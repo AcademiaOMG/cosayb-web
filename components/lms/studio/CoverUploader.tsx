@@ -8,46 +8,39 @@ import { Button } from "@/components/lms/ui"
 import { useConfirm } from "@/components/ui/ConfirmDialog"
 import { lms } from "@/lib/lms/api"
 import { lmsKeys } from "@/lib/lms/hooks"
-import { COVER_MAX_BYTES, COVER_MIN, validateCoverFile } from "@/lib/lms/validation"
+import { COVER_OUTPUT, loadImage, validateCoverSource } from "@/lib/lms/coverImage"
 import { toast } from "@/lib/toast"
 import type { AdminCourse } from "@/lib/lms/types"
+import CoverEditor from "./CoverEditor"
 import { errMsg } from "./kit"
-
-/** Lee el tamaño real de la imagen en el navegador (el servidor lo vuelve a comprobar de forma independiente). */
-function readSize(file: File): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      URL.revokeObjectURL(url)
-      resolve({ width: img.naturalWidth, height: img.naturalHeight })
-    }
-    img.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error("No se pudo leer la imagen."))
-    }
-    img.src = url
-  })
-}
 
 /** Portada propia del curso: sube, reemplaza o quita la imagen; sin imagen se usa la ilustración elegida. */
 export default function CoverUploader({ course, onChanged }: { course: AdminCourse; onChanged: () => void }) {
   const confirm = useConfirm()
   const input = useRef<HTMLInputElement>(null)
   const [percent, setPercent] = useState<number | null>(null)
+  const [image, setImage] = useState<HTMLImageElement | null>(null)
   const has = (course.coverVersion ?? 0) > 0
 
   async function pick(file: File | undefined) {
+    if (input.current) input.current.value = ""
     if (!file) return
-    const early = validateCoverFile({ type: file.type, size: file.size })
-    if (early) return void toast.warning(early)
+    const bad = validateCoverSource(file)
+    if (bad) return void toast.warning(bad)
     try {
-      const size = await readSize(file)
-      const bad = validateCoverFile({ type: file.type, size: file.size, ...size })
-      if (bad) return void toast.warning(bad)
+      setImage(await loadImage(file))
     } catch (e) {
-      return void toast.warning(errMsg(e))
+      toast.warning(errMsg(e))
     }
+  }
+
+  function closeEditor() {
+    if (image) URL.revokeObjectURL(image.src)
+    setImage(null)
+  }
+
+  async function upload(file: File) {
+    closeEditor()
     setPercent(0)
     try {
       await lms.admin.setCover(course.id, file, setPercent)
@@ -58,7 +51,6 @@ export default function CoverUploader({ course, onChanged }: { course: AdminCour
       toast.error(errMsg(e))
     } finally {
       setPercent(null)
-      if (input.current) input.current.value = ""
     }
   }
 
@@ -81,9 +73,9 @@ export default function CoverUploader({ course, onChanged }: { course: AdminCour
         <Cover coverKey={course.coverKey} slug={course.slug} coverVersion={course.coverVersion} className="block h-full w-full" />
       </div>
       <p className="l-hint mt-2">
-        JPG, PNG o WebP, de {COVER_MIN.width}×{COVER_MIN.height} px o más y máximo {COVER_MAX_BYTES / 1024 / 1024} MB. Se recorta al centro para llenar la tarjeta (relación 16:9 recomendada).
+        Sube cualquier foto: antes de guardarla puedes encuadrarla. Queda en {COVER_OUTPUT.width}×{COVER_OUTPUT.height} px sin usar otros programas.
       </p>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Elegir imagen de portada" tabIndex={-1} onChange={(e) => void pick(e.target.files?.[0])} />
+      <input ref={input} type="file" accept="image/*" className="sr-only" aria-label="Elegir imagen de portada" tabIndex={-1} onChange={(e) => void pick(e.target.files?.[0])} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={() => input.current?.click()} disabled={percent !== null}>
           <ImagePlus size={16} aria-hidden="true" /> {has ? "Cambiar imagen" : "Subir imagen"}
@@ -99,6 +91,7 @@ export default function CoverUploader({ course, onChanged }: { course: AdminCour
           <span style={{ width: `${percent}%` }} />
         </div>
       )}
+      {image && <CoverEditor image={image} onCancel={closeEditor} onDone={(file) => void upload(file)} />}
     </div>
   )
 }
