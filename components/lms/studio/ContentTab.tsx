@@ -35,6 +35,8 @@ export default function ContentTab({ course, onChange }: Props) {
   const [title, setTitle] = useState("")
   const [saving, setSaving] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
+  // Tipo elegido en una lección recién creada que aún no tiene su enlace
+  const [chosen, setChosen] = useState<{ id: string; kind: LessonKind } | null>(null)
   const reload = () => onChange(null)
 
   async function applyOrder(next: ReturnType<typeof outlineOf>) {
@@ -130,12 +132,13 @@ export default function ContentTab({ course, onChange }: Props) {
                   onMoveUp={() => void applyOrder(moveLesson(outlineOf(course), l.id, m.id, li - 1))}
                   onMoveDown={() => void applyOrder(moveLesson(outlineOf(course), l.id, m.id, li + 1))}
                   onMoveToModule={(toId) => { const t = course.modules.find((x) => x.id === toId); if (t) void applyOrder(moveLesson(outlineOf(course), l.id, toId, t.lessons.length)) }}
+                  initialKind={chosen?.id === l.id ? chosen.kind : undefined}
                   onChanged={reload}
                 />
               </li>
             ))}
             <li {...lessonSort.target(MODULE_END + m.id)} className={`rounded-2xl ${lessonSort.over === MODULE_END + m.id && lessonSort.dragging ? "l-drop-before" : ""}`}>
-              <AddLesson moduleId={m.id} onAdded={(id) => { setOpen(id); reload() }} />
+              <AddLesson moduleId={m.id} onAdded={(id, kind) => { setChosen({ id, kind }); setOpen(id); reload() }} />
             </li>
           </ul>
         </section>
@@ -173,16 +176,16 @@ function ModuleHeader({ module: m, index, count, handle, onMove, onChanged, onDe
   )
 }
 
-function AddLesson({ moduleId, onAdded }: { moduleId: string; onAdded: (id: string) => void }) {
+function AddLesson({ moduleId, onAdded }: { moduleId: string; onAdded: (id: string, kind: LessonKind) => void }) {
   const [title, setTitle] = useState("")
   const [kind, setKind] = useState<LessonKind>("reading")
   async function add() {
     if (!title.trim()) return
     try {
-      // Un enlace nace sin URL: el servidor la exige, así que se crea como lectura y se cambia en el editor
+      // Un enlace nace sin URL y el servidor la exige: se guarda como lectura y el editor abre ya en el tipo elegido
       const l = await lms.admin.createLesson(moduleId, { title: title.trim(), body: "", isPreview: false, kind: kind === "link" || kind === "external_video" ? "reading" : kind })
       setTitle("")
-      onAdded(l.id)
+      onAdded(l.id, kind)
     } catch (e) {
       toast.error(errMsg(e))
     }
@@ -198,7 +201,7 @@ function AddLesson({ moduleId, onAdded }: { moduleId: string; onAdded: (id: stri
   )
 }
 
-function LessonRow({ lesson, index, moduleLessons, modules, expanded, handle, onToggle, onMoveUp, onMoveDown, onMoveToModule, onChanged }: {
+function LessonRow({ lesson, index, moduleLessons, modules, expanded, handle, onToggle, onMoveUp, onMoveDown, onMoveToModule, initialKind, onChanged }: {
   lesson: AdminLesson
   index: number
   moduleLessons: number
@@ -209,6 +212,7 @@ function LessonRow({ lesson, index, moduleLessons, modules, expanded, handle, on
   onMoveUp: () => void
   onMoveDown: () => void
   onMoveToModule: (id: string) => void
+  initialKind?: LessonKind
   onChanged: () => void
 }) {
   const confirm = useConfirm()
@@ -242,16 +246,16 @@ function LessonRow({ lesson, index, moduleLessons, modules, expanded, handle, on
           )}
         </ActionMenu>
       </div>
-      {expanded && <LessonPanel lesson={lesson} onChanged={onChanged} />}
+      {expanded && <LessonPanel lesson={lesson} initialKind={initialKind} onChanged={onChanged} />}
     </div>
   )
 }
 
 interface Upload { name: string; percent: number; kind: AssetKind }
 
-function LessonPanel({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => void }) {
+function LessonPanel({ lesson, initialKind, onChanged }: { lesson: AdminLesson; initialKind?: LessonKind; onChanged: () => void }) {
   const confirm = useConfirm()
-  const [f, setF] = useState({ title: lesson.title, body: lesson.body, isPreview: lesson.isPreview, kind: lesson.kind, linkUrl: lesson.linkUrl ?? "" })
+  const [f, setF] = useState({ title: lesson.title, body: lesson.body, isPreview: lesson.isPreview, kind: initialKind ?? lesson.kind, linkUrl: lesson.linkUrl ?? "" })
   const [uploads, setUploads] = useState<Upload[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
   const pickKind = useRef<AssetKind>("video")

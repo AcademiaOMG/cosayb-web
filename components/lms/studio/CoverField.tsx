@@ -43,7 +43,7 @@ export default function CoverField({ file, onChange }: { file: File | null; onCh
       <p className="l-label">Portada propia (opcional)</p>
       {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local (blob:) */}
       {file && <img ref={preview} alt="Portada elegida" className="mt-2 block w-full max-w-xs rounded-2xl" style={{ aspectRatio: "16 / 9" }} />}
-      <p className="l-hint mt-1">Sube cualquier foto y encuádrala. Si no subes una, se usa la ilustración de abajo.</p>
+      <p className="l-hint mt-1">Sube cualquier foto y encuádrala. Si no subes una, se usa una ilustración.</p>
       <input ref={input} type="file" accept="image/*" className="sr-only" aria-label="Elegir imagen de portada" tabIndex={-1} onChange={(e) => void pick(e.target.files?.[0])} />
       <div className="mt-2 flex flex-wrap gap-2">
         <Button variant="soft" onClick={() => input.current?.click()}>

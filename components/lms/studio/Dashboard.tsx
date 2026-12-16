@@ -2,25 +2,18 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { mutate as globalMutate } from "swr"
 import { Award, BookOpen, CheckCircle2, Eye, GraduationCap, LayoutGrid, List, Plus, Search, TrendingDown, TrendingUp, Users } from "lucide-react"
 import { Badge, Button, Card, Chip, Donut, EmptyState, ErrorPanel, IconTile, ProgressBar, Skeleton, rise } from "@/components/lms/ui"
 import { usePaths } from "@/components/lms/shell/area"
 import { CourseThumb, StatusBadge } from "@/components/lms/parts"
 import CountUp from "@/components/lms/fx/CountUp"
-import { lms } from "@/lib/lms/api"
-import { errorStatus, lmsKeys, useOverview } from "@/lib/lms/hooks"
+import { errorStatus, useOverview } from "@/lib/lms/hooks"
 import { LEVEL_LABEL, toneForPct } from "@/lib/lms/format"
 import { deltaPercent, filterCourses, monthLabel } from "@/lib/lms/studio"
-import { slugify, validateSlug } from "@/lib/lms/validation"
-import { createCourseWithCover } from "@/lib/lms/createCourse"
-import { toast } from "@/lib/toast"
-import type { CourseMeta, OverviewCourse } from "@/lib/lms/types"
+import type { OverviewCourse } from "@/lib/lms/types"
 import { BarChart, DonutChart, LineChart } from "./charts"
-import CoverField from "./CoverField"
-import { CourseMetaForm, DEFAULT_META } from "./forms"
-import { AreaField, Dialog, Notice, SwitchRow, TextField, errMsg } from "./kit"
+import { Notice } from "./kit"
+import NewCourseDialog from "./NewCourseDialog"
 
 type StatusFilter = "all" | "published" | "draft" | "archived"
 type Sort = "recent" | "students" | "progress" | "title"
@@ -78,52 +71,6 @@ function CourseTile({ c, index }: { c: OverviewCourse; index: number }) {
         <Link href={paths.course(c.id)} className="l-btn l-btn-soft l-btn-sm">Editar</Link>
       </div>
     </Card>
-  )
-}
-
-function NewCourseDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const router = useRouter()
-  const paths = usePaths()
-  const [f, setF] = useState({ title: "", slug: "", description: "", includedInAcademia: true })
-  const [meta, setMeta] = useState<CourseMeta>(DEFAULT_META)
-  const [touched, setTouched] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [cover, setCover] = useState<File | null>(null)
-  const slug = touched ? f.slug : slugify(f.title)
-  const slugError = slug ? validateSlug(slug) : null
-
-  async function create() {
-    if (!f.title.trim() || !slug || slugError) return toast.warning("Completa el título y un identificador válido.")
-    setBusy(true)
-    try {
-      const { course: c, coverError } = await createCourseWithCover(
-        () => lms.admin.createCourse({ title: f.title.trim(), slug, description: f.description.trim(), includedInAcademia: f.includedInAcademia, ...meta }),
-        lms.admin.setCover,
-        cover
-      )
-      if (coverError) toast.warning(`El curso se creó, pero la portada no se subió: ${errMsg(coverError)} Súbela desde Ajustes.`)
-      await globalMutate(lmsKeys.overview)
-      router.push(paths.course(c.id))
-    } catch (e) {
-      toast.error(errMsg(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Dialog open={open} onClose={onClose} title="Nuevo curso" footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button onClick={create} loading={busy}>Crear y editar</Button></>}>
-      <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <TextField label="Título" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} autoFocus />
-          <TextField label="Identificador en la URL" value={slug} onChange={(e) => { setTouched(true); setF({ ...f, slug: e.target.value }) }} error={slugError} />
-        </div>
-        <AreaField label="Descripción" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={5000} rows={3} />
-        <CoverField file={cover} onChange={setCover} />
-        <CourseMetaForm value={meta} onChange={setMeta} />
-        <SwitchRow checked={f.includedInAcademia} onChange={(v) => setF({ ...f, includedInAcademia: v })} label="Incluido en el plan Academia" hint="Los negocios con ese plan acceden sin matrícula." />
-      </div>
-    </Dialog>
   )
 }
 
