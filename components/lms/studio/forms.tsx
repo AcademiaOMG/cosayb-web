@@ -1,12 +1,27 @@
 "use client"
 
+import { useState } from "react"
 import Cover, { COVER_KEYS } from "@/components/lms/art/Cover"
 import { LEVEL_LABEL } from "@/lib/lms/format"
+import { parseTags } from "@/lib/lms/tags"
 import type { CourseLevel, CourseMeta } from "@/lib/lms/types"
 import { useCategories } from "@/lib/lms/hooks"
 import { SelectField, TextField } from "./kit"
 
 export const DEFAULT_META: CourseMeta = { category: "General", level: "beginner", durationMinutes: 0, tags: [], coverKey: "cocina", instructorName: "Academia OMG" }
+
+function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+  const [text, setText] = useState(tags.join(", "))
+  return (
+    <TextField
+      label="Etiquetas"
+      hint="Separadas por coma, máximo 8."
+      value={text}
+      onChange={(e) => { setText(e.target.value); onChange(parseTags(e.target.value)) }}
+      onBlur={() => setText(parseTags(text).join(", "))}
+    />
+  )
+}
 
 /** Metadatos de catálogo: categoría, nivel, duración, etiquetas, portada ilustrada e instructor visible. */
 export function CourseMetaForm({ value, onChange }: { value: CourseMeta; onChange: (v: CourseMeta) => void }) {
@@ -32,12 +47,7 @@ export function CourseMetaForm({ value, onChange }: { value: CourseMeta; onChang
           onChange={(e) => onChange({ ...value, durationMinutes: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
         />
       </div>
-      <TextField
-        label="Etiquetas"
-        hint="Separadas por coma, máximo 8."
-        value={value.tags.join(", ")}
-        onChange={(e) => onChange({ ...value, tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 8) })}
-      />
+      <TagsField tags={value.tags} onChange={(tags) => onChange({ ...value, tags })} />
       <fieldset>
         <legend className="l-label mb-2">Portada ilustrada <span className="font-semibold" style={{ color: "var(--l-muted)" }}>(se usa si no subes una imagen propia)</span></legend>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">

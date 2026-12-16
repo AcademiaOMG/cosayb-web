@@ -4,10 +4,11 @@ import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import useSWR, { mutate as globalMutate } from "swr"
-import { Archive, Eye, MoreHorizontal, Pencil, Rocket, Undo2, UserCog } from "lucide-react"
+import { Archive, Eye, MoreHorizontal, Pencil, Plus, Rocket, Undo2, UserCog } from "lucide-react"
 import { Badge, Button, Card, Chip, EmptyState, ErrorPanel, Skeleton } from "@/components/lms/ui"
 import { CourseThumb, StatusBadge } from "@/components/lms/parts"
 import { ActionMenu, Dialog, SelectField, Switch, errMsg } from "@/components/lms/studio/kit"
+import NewCourseDialog from "@/components/lms/studio/NewCourseDialog"
 import { useConfirm } from "@/components/ui/ConfirmDialog"
 import { lms } from "@/lib/lms/api"
 import { errorStatus, lmsKeys, useManageOverview } from "@/lib/lms/hooks"
@@ -31,6 +32,7 @@ export default function CoursesAdmin() {
   const [status, setStatus] = useState<StatusFilter>("all")
   const [owner, setOwner] = useState(params.get("ownerId") ?? "")
   const [offset, setOffset] = useState(0)
+  const [creating, setCreating] = useState(false)
   const [reassign, setReassign] = useState<ManageCourse | null>(null)
   const dq = useDebounced(q)
   const { data: overview } = useManageOverview()
@@ -68,8 +70,9 @@ export default function CoursesAdmin() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold sm:text-3xl">Cursos de la academia</h1>
-          <p className="mt-1 text-sm" style={{ color: "var(--l-muted)" }}>Todos los cursos, con su instructor responsable. Aquí puedes publicar, archivar o reasignar cualquiera.</p>
+          <p className="mt-1 text-sm" style={{ color: "var(--l-muted)" }}>Todos los cursos, con su instructor responsable. Aquí puedes crear, publicar, archivar o reasignar cualquiera.</p>
         </div>
+        <Button onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" /> Nuevo curso</Button>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -129,6 +132,7 @@ export default function CoursesAdmin() {
         </Card>
       )}
       {data && <Pager total={data.total} offset={offset} onChange={setOffset} noun="cursos" />}
+      <NewCourseDialog open={creating} onClose={() => setCreating(false)} />
       {reassign && <ReassignDialog course={reassign} onClose={() => setReassign(null)} onDone={() => { setReassign(null); void refresh() }} />}
     </div>
   )
