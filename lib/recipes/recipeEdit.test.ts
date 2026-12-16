@@ -3,6 +3,7 @@ import {
   buildItemsPayload,
   costImpact,
   lineError,
+  manualServingWeight,
   linesChanged,
   linesProblem,
   priceEditLines,
@@ -112,5 +113,16 @@ describe("detección de cambios", () => {
     expect(linesChanged([harina], [{ ...harina, quantity: 350 }])).toBe(true)
     expect(linesChanged([harina], [{ ...harina, unit: "kg", quantity: 0.5 }])).toBe(true)
     expect(linesChanged([harina], [harina, huevos])).toBe(true)
+  })
+})
+
+describe("peso por porción en el editor", () => {
+  it("un peso igual al calculado es automático: el campo queda vacío", () => {
+    expect(manualServingWeight("125.00", [harina, huevos], "4")).toBe("")
+    expect(manualServingWeight(null, [harina], "4")).toBe("")
+  })
+  it("un peso escrito a mano se conserva", () => {
+    expect(manualServingWeight("200.00", [harina], "4")).toBe("200")
+    expect(manualServingWeight("90.00", [huevos], "4")).toBe("90")
   })
 })

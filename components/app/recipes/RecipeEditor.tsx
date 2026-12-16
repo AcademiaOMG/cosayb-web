@@ -14,6 +14,7 @@ import { usePermissions } from "@/hooks/usePermissions"
 import { toast } from "@/lib/toast"
 import { friendlyError } from "@/lib/errorMessage"
 import { formatCOP } from "@/lib/utils"
+import { defaultServingWeight } from "@/lib/calculator/recipeTape"
 import {
   SECTION_AFFECTS_COST,
   buildItemsPayload,
@@ -22,6 +23,7 @@ import {
   linesProblem,
   priceEditLines,
   totalMassG,
+  manualServingWeight,
   validateYield,
   type CostLookup,
   type EditLine,
@@ -249,7 +251,7 @@ function Editor({
     description: recipe.description ?? "",
     isBase: recipe.isBase,
     servings: String(Math.round(parseFloat(recipe.servings))),
-    servingWeight: recipe.servingWeightG ? String(parseFloat(recipe.servingWeightG)) : "",
+    servingWeight: manualServingWeight(recipe.servingWeightG, linesFromRecipe(recipe, catalog), String(Math.round(parseFloat(recipe.servings)))),
     margin: String(parseFloat(recipe.safetyMargin)),
     lines: linesFromRecipe(recipe, catalog),
   }))
@@ -326,7 +328,7 @@ function Editor({
         description: fresh.description ?? "",
         isBase: fresh.isBase,
         servings: String(Math.round(parseFloat(fresh.servings))),
-        servingWeight: fresh.servingWeightG ? String(parseFloat(fresh.servingWeightG)) : "",
+        servingWeight: manualServingWeight(fresh.servingWeightG, nextLines, String(Math.round(parseFloat(fresh.servings)))),
         margin: String(parseFloat(fresh.safetyMargin)),
         lines: nextLines,
       }
@@ -395,6 +397,7 @@ function Editor({
   const servingsN = parseFloat(yieldV.servings.replace(",", "."))
   const liveCost = perServing(priced, yieldV.servings, yieldV.margin)
   const yieldProblems = validateYield(yieldV)
+  const autoWeight = defaultServingWeight(totalMassG(lines), servingsN)
 
   return (
     <div className="flex flex-col gap-4">
@@ -442,7 +445,7 @@ function Editor({
       <Section id="sec-yield" title="Porciones y margen" help="porciones" dirty={yieldDirty} saving={busy === "yield"} error={errors.yield} onSave={saveYield} onReset={() => setYieldV({ servings: saved.servings, servingWeight: saved.servingWeight, margin: saved.margin })}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Input label="Porciones" help="recipe.servings" type="number" min="1" step="1" value={yieldV.servings} error={yieldProblems.servings} onChange={(e) => setYieldV((v) => ({ ...v, servings: e.target.value }))} />
-          <Input label="Peso por porción (g)" help="recipe.servingWeight" type="number" min="0" step="any" placeholder="Automático" value={yieldV.servingWeight} error={yieldProblems.servingWeight} onChange={(e) => setYieldV((v) => ({ ...v, servingWeight: e.target.value }))} />
+          <Input label="Peso por porción (g)" help="recipe.servingWeight" type="number" min="0" step="any" placeholder={autoWeight != null ? `Automático: ${autoWeight.toLocaleString("es-CO")} g` : "Automático"} value={yieldV.servingWeight} error={yieldProblems.servingWeight} onChange={(e) => setYieldV((v) => ({ ...v, servingWeight: e.target.value }))} />
           <Input label="Margen de seguridad (%)" help="recipe.margin" type="number" min="0" max="5" step="any" value={yieldV.margin} error={yieldProblems.margin} onChange={(e) => setYieldV((v) => ({ ...v, margin: e.target.value }))} />
         </div>
       </Section>

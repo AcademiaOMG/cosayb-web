@@ -3,6 +3,7 @@
 // unidad BASE del ingrediente: cantidad (convertida a base) × costo por unidad base. Nunca g↔und.
 
 import type { RecipeItemPayload } from "@/lib/api"
+import { defaultServingWeight } from "@/lib/calculator/recipeTape"
 import { toBaseQuantity, type BaseUnit, type InputUnit } from "./units"
 
 export type LineKind = "ingredient" | "recipe"
@@ -145,6 +146,17 @@ export function totalMassG(lines: EditLine[]): number {
     if (l.baseUnit !== "g") return s
     return s + (toBaseQuantity(l.quantity, l.unit, l.baseUnit) ?? 0)
   }, 0)
+}
+
+/**
+ * Lo que va en el campo "Peso por porción": vacío = automático (sin peso guardado, o igual al calculado),
+ * para que la API lo vuelva a calcular cuando cambien los ingredientes o las porciones.
+ */
+export function manualServingWeight(stored: string | null | undefined, lines: EditLine[], servings: string): string {
+  const w = stored ? parseFloat(stored) : NaN
+  if (!Number.isFinite(w)) return ""
+  const auto = defaultServingWeight(totalMassG(lines), parseFloat(servings))
+  return auto != null && Math.abs(w - auto) <= 0.05 ? "" : String(w)
 }
 
 /** ¿Cambió algo entre dos listas de líneas? (cantidad, unidad, componente u orden) */
