@@ -12,7 +12,7 @@ import { slugify, validateSlug } from "@/lib/lms/validation"
 import { toast } from "@/lib/toast"
 import type { CourseMeta } from "@/lib/lms/types"
 import CoverField from "./CoverField"
-import { CourseMetaForm, DEFAULT_META } from "./forms"
+import { CourseMetaForm, CoverArtPicker, DEFAULT_META } from "./forms"
 import { AreaField, Dialog, SwitchRow, TextField, errMsg } from "./kit"
 
 export default function NewCourseDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -47,20 +47,23 @@ export default function NewCourseDialog({ open, onClose }: { open: boolean; onCl
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Nuevo curso" footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button onClick={create} loading={busy}>Crear y editar</Button></>}>
-      <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <Dialog open={open} onClose={onClose} wide title="Nuevo curso" footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button onClick={create} loading={busy}>Crear y editar</Button></>}>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
           <TextField label="Título" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} autoFocus />
           <TextField label="Identificador en la URL" value={slug} onChange={(e) => { setTouched(true); setF({ ...f, slug: e.target.value }) }} error={slugError} />
+          <AreaField label="Descripción" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={5000} rows={3} />
+          <CourseMetaForm value={meta} onChange={setMeta} withArt={false} />
         </div>
-        <AreaField label="Descripción" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={5000} rows={3} />
-        <CoverField file={cover} onChange={setCover} />
-        <CourseMetaForm value={meta} onChange={setMeta} />
-        {isAdmin ? (
-          <SwitchRow checked={f.includedInAcademia} onChange={(v) => setF({ ...f, includedInAcademia: v })} label="Incluido en el plan Academia" hint="Los negocios con ese plan acceden sin matrícula." />
-        ) : (
-          <p className="l-hint">El curso se crea fuera del plan Academia; solo un administrador lo incluye.</p>
-        )}
+        <div className="flex min-w-0 flex-col gap-4">
+          <CoverField file={cover} onChange={setCover} />
+          {!cover && <CoverArtPicker value={meta.coverKey} onChange={(coverKey) => setMeta({ ...meta, coverKey })} />}
+          {isAdmin ? (
+            <SwitchRow checked={f.includedInAcademia} onChange={(v) => setF({ ...f, includedInAcademia: v })} label="Incluido en el plan Academia" hint="Los negocios con ese plan acceden sin matrícula." />
+          ) : (
+            <p className="l-hint">El curso se crea fuera del plan Academia; solo un administrador lo incluye.</p>
+          )}
+        </div>
       </div>
     </Dialog>
   )

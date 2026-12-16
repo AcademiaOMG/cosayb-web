@@ -196,7 +196,7 @@
 .l-switch[disabled] { opacity: 0.5; cursor: not-allowed; }
 
 /* Diálogo nativo */
-.l-dialog { width: min(94vw, 640px); max-height: 90vh; padding: 0; border: 0; border-radius: 24px; background: var(--l-surface); color: var(--l-ink); box-shadow: 0 30px 80px rgba(20, 30, 60, 0.35); font-family: var(--font-manrope), system-ui, sans-serif; overflow: hidden; }
+.l-dialog { margin: auto; width: min(94vw, 640px); max-height: 90vh; padding: 0; border: 0; border-radius: 24px; background: var(--l-surface); color: var(--l-ink); box-shadow: 0 30px 80px rgba(20, 30, 60, 0.35); font-family: var(--font-manrope), system-ui, sans-serif; overflow: hidden; }
 .l-dialog::backdrop { background: rgba(18, 28, 56, 0.5); backdrop-filter: blur(3px); }
 .l-dialog[open] { animation: l-rise 0.35s var(--l-ease) both; display: flex; flex-direction: column; }
 .l-dialog-wide { width: min(96vw, 980px); }
